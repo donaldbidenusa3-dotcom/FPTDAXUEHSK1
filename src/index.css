@@ -1,1 +1,17 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans: "Be Vietnam Pro", "Noto Sans", "Noto Sans SC", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: "Noto Serif", "Noto Serif SC", "Microsoft YaHei", "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", "Be Vietnam Pro", "Noto Sans SC", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+}

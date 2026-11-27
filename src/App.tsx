@@ -4,15 +4,19 @@ import { QuizGameSection } from "./components/QuizGameSection";
 import { GrammarSection } from "./components/GrammarSection";
 import { SpeakingSection } from "./components/SpeakingSection";
 import { ExerciseHubSection } from "./components/ExerciseHubSection";
+import { ListeningSection } from "./components/ListeningSection";
+import { LessonVocabSection } from "./components/LessonVocabSection";
 import { 
   BookOpen, 
   GraduationCap, 
   FileText, 
   Image as ImageIcon, 
-  CheckSquare
+  CheckSquare,
+  Headphones,
+  Layers
 } from "lucide-react";
 
-export type NavTab = "flashcard" | "quiz" | "grammar" | "speaking" | "exercises";
+export type NavTab = "flashcard" | "lesson-vocab" | "quiz" | "grammar" | "speaking" | "listening" | "exercises";
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<NavTab>("flashcard");
@@ -20,9 +24,15 @@ export default function App() {
   const navItems = [
     {
       id: "flashcard" as NavTab,
-      label: "Thẻ Flashcard 3D",
+      label: "Flashcard 3D",
       subtitle: "198 Từ Vựng HSK 1",
       icon: BookOpen
+    },
+    {
+      id: "lesson-vocab" as NavTab,
+      label: "Từ Vựng Theo Bài",
+      subtitle: "Bài 1 – Bài 15 · Flashcard & Nối Từ",
+      icon: Layers
     },
     {
       id: "quiz" as NavTab,
@@ -43,6 +53,12 @@ export default function App() {
       icon: ImageIcon
     },
     {
+      id: "listening" as NavTab,
+      label: "Luyện Nghe",
+      subtitle: "Bài 4 – Bài 15 & Form Đáp Án",
+      icon: Headphones
+    },
+    {
       id: "exercises" as NavTab,
       label: "Phân Dạng Bài Tập",
       subtitle: "Hiện Đáp Án Trực Tiếp",
@@ -53,22 +69,22 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-stone-900 flex flex-col font-sans selection:bg-emerald-800 selection:text-white">
       {/* Top Bar Contract (1 dòng, 3 phân vùng rõ ràng) */}
-      <header className="sticky top-0 z-40 bg-[#FAF8F5]/90 backdrop-blur-md border-b border-stone-200/80 px-4 sm:px-8 py-3.5 flex items-center justify-between gap-8 transition-all">
+      <header className="sticky top-0 z-40 bg-[#FAF8F5]/90 backdrop-blur-md border-b border-stone-200/80 px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-4 transition-all">
         {/* Vùng 1: Brand Wordmark */}
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-800 to-teal-950 flex items-center justify-center text-white font-serif font-bold text-lg shadow-xs border border-emerald-700/50">
             汉
           </div>
           <a
             href="/"
-            className="text-lg font-serif font-bold tracking-tight text-stone-900 whitespace-nowrap"
+            className="text-base lg:text-lg font-serif font-bold tracking-tight text-stone-900 whitespace-nowrap"
           >
             HSK 1 Learning Hub
           </a>
         </div>
 
-        {/* Vùng 2: Navigation Links (5 tabs điều hướng chính) */}
-        <nav className="hidden md:flex items-center gap-1.5 shrink-0">
+        {/* Vùng 2: Navigation Links (7 tabs điều hướng chính) */}
+        <nav className="hidden xl:flex items-center gap-1 shrink-0">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -76,7 +92,7 @@ export default function App() {
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-2 whitespace-nowrap shrink-0 ${
+                className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                   isActive
                     ? "bg-emerald-800 text-white shadow-xs font-bold"
                     : "text-stone-600 hover:text-stone-900 hover:bg-stone-200/50"
@@ -91,7 +107,7 @@ export default function App() {
 
         {/* Vùng 3: Primary Action / Quick Badge */}
         <div className="flex items-center gap-3 shrink-0">
-          <div className="hidden sm:flex items-center gap-1.5 text-xs text-stone-500 font-mono">
+          <div className="hidden 2xl:flex items-center gap-1.5 text-xs text-stone-500 font-mono whitespace-nowrap">
             <span className="w-2 h-2 rounded-full bg-emerald-600"></span>
             <span>CHN113 Chuẩn HSK 1</span>
           </div>
@@ -104,8 +120,8 @@ export default function App() {
         </div>
       </header>
 
-      {/* Thanh điều hướng Mobile khi màn hình nhỏ */}
-      <div className="md:hidden flex items-center gap-1 px-4 py-2 bg-stone-100 border-b border-stone-200 overflow-x-auto scrollbar-none">
+      {/* Thanh điều hướng cho màn hình Tablet / Mobile (< xl) */}
+      <div className="xl:hidden flex items-center gap-1.5 px-4 sm:px-6 py-2 bg-stone-100 border-b border-stone-200 overflow-x-auto scrollbar-none">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
@@ -113,10 +129,10 @@ export default function App() {
             <button
               key={item.id}
               onClick={() => setActiveTab(item.id)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap flex items-center gap-1.5 transition-all ${
+              className={`px-3 py-1.5 text-xs font-medium rounded-lg whitespace-nowrap flex items-center gap-1.5 transition-all shrink-0 ${
                 isActive
                   ? "bg-emerald-800 text-white font-bold shadow-2xs"
-                  : "text-stone-600 bg-white border border-stone-200"
+                  : "text-stone-600 bg-white border border-stone-200 hover:border-stone-300"
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -129,9 +145,11 @@ export default function App() {
       {/* Main Content Stage */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-8 py-8">
         {activeTab === "flashcard" && <FlashcardSection />}
+        {activeTab === "lesson-vocab" && <LessonVocabSection />}
         {activeTab === "quiz" && <QuizGameSection />}
         {activeTab === "grammar" && <GrammarSection />}
         {activeTab === "speaking" && <SpeakingSection />}
+        {activeTab === "listening" && <ListeningSection />}
         {activeTab === "exercises" && <ExerciseHubSection />}
       </main>
 
@@ -145,10 +163,14 @@ export default function App() {
             <span>·</span>
             <span>Tài liệu ôn thi chuẩn môn CHN113</span>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
             <span>198 Thẻ Từ Vựng</span>
             <span>·</span>
+            <span>15 Bài Từ Vựng</span>
+            <span>·</span>
             <span>26 Đề Tranh Nói</span>
+            <span>·</span>
+            <span>12 Bài Nghe</span>
             <span>·</span>
             <span>5 Dạng Bài Tập</span>
           </div>

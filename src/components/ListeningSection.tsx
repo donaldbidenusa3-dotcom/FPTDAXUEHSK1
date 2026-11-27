@@ -1,0 +1,619 @@
+import React, { useState, useEffect, useRef } from "react";
+import { LISTENING_LESSONS, ListeningLesson } from "../data/listening";
+import {
+  Headphones,
+  Play,
+  Pause,
+  RotateCcw,
+  RotateCw,
+  Volume2,
+  VolumeX,
+  ExternalLink,
+  Copy,
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  ChevronUp,
+  RefreshCw,
+  AlertCircle
+} from "lucide-react";
+
+const STORAGE_COMPLETED_KEY = "hsk1_listening_completed";
+const SPEED_OPTIONS = [0.75, 1, 1.25];
+
+function formatTime(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return "00:00";
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+export const ListeningSection: React.FC = () => {
+  const [selectedId, setSelectedId] = useState<string>(LISTENING_LESSONS[0].id);
+  const [completedIds, setCompletedIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_COMPLETED_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return [];
+  });
+
+  // Audio player state
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [playbackRate, setPlaybackRate] = useState<number>(1);
+  const [isMuted, setIsMuted] = useState(false);
+  const [audioError, setAudioError] = useState(false);
+
+  // Form panel state
+  const [showEmbeddedForm, setShowEmbeddedForm] = useState(true);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [iframeLoading, setIframeLoading] = useState(true);
+
+  const activeIndex = Math.max(
+    0,
+    LISTENING_LESSONS.findIndex((l) => l.id === selectedId)
+  );
+  const activeLesson: ListeningLesson = LISTENING_LESSONS[activeIndex];
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_COMPLETED_KEY, JSON.stringify(completedIds));
+    } catch {
+      // ignore storage errors
+    }
+  }, [completedIds]);
+
+  // Reset player cleanly when switching lessons
+  useEffect(() => {
+    const audio = audioRef.current;
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setDuration(0);
+    setAudioError(false);
+    setIframeLoading(true);
+    if (audio) {
+      audio.pause();
+      audio.currentTime = 0;
+      audio.load();
+      audio.playbackRate = playbackRate;
+      audio.muted = isMuted;
+    }
+  }, [activeLesson.id]);
+
+  // Keep playbackRate and muted synced
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.playbackRate = playbackRate;
+    }
+  }, [playbackRate]);
+
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.muted = isMuted;
+    }
+  }, [isMuted]);
+
+  const togglePlayPause = async () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (isPlaying) {
+      audio.pause();
+      setIsPlaying(false);
+    } else {
+      try {
+        await audio.play();
+        setIsPlaying(true);
+        setAudioError(false);
+      } catch {
+        setAudioError(true);
+        setIsPlaying(false);
+      }
+    }
+  };
+
+  const skipSeconds = (delta: number) => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const target = Math.min(
+      Math.max(0, audio.currentTime + delta),
+      duration || audio.duration || 0
+    );
+    audio.currentTime = target;
+    setCurrentTime(target);
+  };
+
+  const handleRestart = () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.currentTime = 0;
+    setCurrentTime(0);
+  };
+
+  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const nextTime = Number(e.target.value);
+    const audio = audioRef.current;
+    if (audio) {
+      audio.currentTime = nextTime;
+    }
+    setCurrentTime(nextTime);
+  };
+
+  const toggleCompleted = (id: string) => {
+    setCompletedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleCopyLink = async (url: string, id: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId((curr) => (curr === id ? null : curr)), 2000);
+    } catch {
+      // Fallback ignored if clipboard blocked in iframe
+    }
+  };
+
+  const goToLesson = (index: number) => {
+    if (index >= 0 && index < LISTENING_LESSONS.length) {
+      setSelectedId(LISTENING_LESSONS[index].id);
+    }
+  };
+
+  const isCompleted = completedIds.includes(activeLesson.id);
+  const progressPercent = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-emerald-950/10">
+        <div>
+          <div className="flex items-center gap-2 text-xs font-medium text-emerald-800 uppercase tracking-widest">
+            <Headphones className="w-3.5 h-3.5" />
+            <span>Luyện Nghe HSK 1</span>
+            <span aria-hidden="true">·</span>
+            <span>CHN113 (Bài 4 – Bài 15)</span>
+          </div>
+          <h2 className="text-2xl font-serif font-bold text-stone-900 mt-1">
+            Kho Bài Nghe & Phiếu Điền Đáp Án
+          </h2>
+        </div>
+
+        <div className="flex items-center gap-2 self-start sm:self-auto px-3.5 py-2 bg-white border border-stone-200 rounded-xl shadow-2xs">
+          <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+          <span className="text-xs font-semibold text-stone-700">
+            Tiến độ:{" "}
+            <span className="font-mono text-emerald-800 font-bold">
+              {completedIds.length} / {LISTENING_LESSONS.length}
+            </span>{" "}
+            bài
+          </span>
+        </div>
+      </div>
+
+      {/* Bộ chọn nhanh 12 bài (Bài 4 -> Bài 15) */}
+      <div className="bg-white rounded-2xl border border-stone-200 p-4 shadow-xs space-y-3">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-bold uppercase tracking-wider text-stone-500">
+            Chọn bài luyện nghe
+          </span>
+          <span className="text-xs text-stone-500 font-mono">
+            Đang chọn: Bài {activeLesson.lessonNumber}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
+          {LISTENING_LESSONS.map((lesson) => {
+            const active = lesson.id === activeLesson.id;
+            const done = completedIds.includes(lesson.id);
+            return (
+              <button
+                key={lesson.id}
+                type="button"
+                onClick={() => setSelectedId(lesson.id)}
+                className={`text-left px-3 py-2 rounded-xl border transition-all flex flex-col gap-0.5 ${
+                  active
+                    ? "bg-emerald-800 text-white border-emerald-900 shadow-xs"
+                    : done
+                    ? "bg-emerald-50/70 text-stone-800 border-emerald-200 hover:border-emerald-400"
+                    : "bg-stone-50/70 text-stone-700 border-stone-200 hover:bg-stone-100 hover:border-stone-300"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span
+                    className={`text-xs font-bold font-mono ${
+                      active ? "text-amber-200" : "text-emerald-800"
+                    }`}
+                  >
+                    Bài {lesson.lessonNumber}
+                  </span>
+                  {done && (
+                    <CheckCircle2
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        active ? "text-amber-200" : "text-emerald-600"
+                      }`}
+                    />
+                  )}
+                </div>
+                <span
+                  className={`text-xs font-serif truncate ${
+                    active ? "text-white/95" : "text-stone-700"
+                  }`}
+                  title={`${lesson.hanziTitle} - ${lesson.viTitle}`}
+                >
+                  {lesson.hanziTitle}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* PHÍA TRÊN: Trình phát Audio luyện nghe */}
+      <section
+        aria-label="Trình phát audio luyện nghe"
+        className="lg:sticky lg:top-[68px] z-20 bg-white rounded-2xl border border-emerald-900/15 p-4 sm:p-5 shadow-sm space-y-4"
+      >
+        <audio
+          ref={audioRef}
+          src={activeLesson.audioSrc}
+          preload="metadata"
+          onLoadedMetadata={(e) => {
+            setDuration(e.currentTarget.duration || 0);
+          }}
+          onTimeUpdate={(e) => {
+            setCurrentTime(e.currentTarget.currentTime || 0);
+          }}
+          onEnded={() => setIsPlaying(false)}
+          onError={() => {
+            setAudioError(true);
+            setIsPlaying(false);
+          }}
+        />
+
+        {/* Tiêu đề bài đang nghe & nút chuyển bài */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="px-2.5 py-0.5 rounded-md bg-emerald-800 text-white text-xs font-mono font-bold">
+                Bài {activeLesson.lessonNumber}
+              </span>
+              <span className="text-xs text-stone-500 font-medium">
+                {activeLesson.questionStructure}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 pt-1">
+              <h3 className="text-xl font-serif font-bold text-stone-900">
+                {activeLesson.hanziTitle}
+              </h3>
+              <span className="text-sm text-emerald-800 font-medium">
+                {activeLesson.pinyinTitle}
+              </span>
+              <span className="text-xs sm:text-sm text-stone-500">
+                — {activeLesson.viTitle}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => goToLesson(activeIndex - 1)}
+              disabled={activeIndex === 0}
+              className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 transition-colors"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              <span>Bài trước</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => goToLesson(activeIndex + 1)}
+              disabled={activeIndex === LISTENING_LESSONS.length - 1}
+              className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 transition-colors"
+            >
+              <span>Bài sau</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Thanh điều khiển audio chính */}
+        <div className="bg-stone-50/90 border border-stone-200/80 rounded-xl p-3 sm:p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {/* Nút Phát / Tua */}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={togglePlayPause}
+                className="w-11 h-11 rounded-full bg-emerald-800 hover:bg-emerald-900 text-white flex items-center justify-center shadow-xs transition-transform active:scale-95"
+                aria-label={isPlaying ? "Tạm dừng" : "Phát audio"}
+              >
+                {isPlaying ? (
+                  <Pause className="w-5 h-5" />
+                ) : (
+                  <Play className="w-5 h-5 ml-0.5" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => skipSeconds(-10)}
+                className="px-2.5 py-1.5 rounded-lg bg-white border border-stone-200 text-stone-700 hover:bg-stone-100 text-xs font-semibold flex items-center gap-1 transition-colors"
+                title="Tua lùi 10 giây"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>-10s</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => skipSeconds(10)}
+                className="px-2.5 py-1.5 rounded-lg bg-white border border-stone-200 text-stone-700 hover:bg-stone-100 text-xs font-semibold flex items-center gap-1 transition-colors"
+                title="Tua tới 10 giây"
+              >
+                <span>+10s</span>
+                <RotateCw className="w-3.5 h-3.5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={handleRestart}
+                className="px-2.5 py-1.5 rounded-lg bg-white border border-stone-200 text-stone-600 hover:text-stone-900 hover:bg-stone-100 text-xs font-medium hidden sm:flex items-center gap-1 transition-colors"
+                title="Nghe lại từ đầu"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Từ đầu</span>
+              </button>
+            </div>
+
+            {/* Tốc độ phát & Âm lượng */}
+            <div className="flex items-center gap-2">
+              <div className="flex items-center bg-white border border-stone-200 rounded-lg p-0.5">
+                {SPEED_OPTIONS.map((rate) => (
+                  <button
+                    key={rate}
+                    type="button"
+                    onClick={() => setPlaybackRate(rate)}
+                    className={`px-2 py-1 text-xs font-mono font-semibold rounded-md transition-colors ${
+                      playbackRate === rate
+                        ? "bg-emerald-800 text-white"
+                        : "text-stone-600 hover:text-stone-900"
+                    }`}
+                  >
+                    {rate}x
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsMuted((prev) => !prev)}
+                className="p-2 rounded-lg bg-white border border-stone-200 text-stone-700 hover:bg-stone-100 transition-colors"
+                aria-label={isMuted ? "Bật tiếng" : "Tắt tiếng"}
+              >
+                {isMuted ? (
+                  <VolumeX className="w-4 h-4 text-rose-600" />
+                ) : (
+                  <Volume2 className="w-4 h-4 text-emerald-800" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Thanh tiến trình kéo tua */}
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-mono text-stone-600 w-11 shrink-0">
+              {formatTime(currentTime)}
+            </span>
+            <div className="relative flex-1 flex items-center">
+              <input
+                type="range"
+                min={0}
+                max={duration || 0}
+                step={0.1}
+                value={currentTime}
+                onChange={handleSeek}
+                disabled={!duration}
+                aria-label="Thanh thời gian audio"
+                className="w-full h-2 rounded-lg appearance-none cursor-pointer accent-emerald-800 bg-stone-200"
+                style={{
+                  background: `linear-gradient(to right, #065f46 ${progressPercent}%, #e7e5e4 ${progressPercent}%)`
+                }}
+              />
+            </div>
+            <span className="text-xs font-mono text-stone-500 w-11 text-right shrink-0">
+              {formatTime(duration)}
+            </span>
+          </div>
+
+          {audioError && (
+            <div className="flex items-center gap-2 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>
+                Không thể phát file audio tự động. Vui lòng thử bấm nút Phát lại hoặc kiểm tra kết nối.
+              </span>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* PHÍA DƯỚI: Link điền đáp án & Form nhúng trực tiếp */}
+      <section
+        aria-label="Phiếu điền đáp án luyện nghe"
+        className="bg-white rounded-2xl border border-stone-200 shadow-xs overflow-hidden"
+      >
+        <div className="p-4 sm:p-5 border-b border-stone-200 bg-stone-50/70 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="text-xs font-bold uppercase tracking-wider text-emerald-800">
+              Phiếu Điền & Kiểm Tra Đáp Án — Bài {activeLesson.lessonNumber}
+            </div>
+            <p className="text-xs sm:text-sm text-stone-600">
+              Nghe file audio phía trên và điền đáp án vào biểu mẫu bên dưới để nộp bài và xem điểm trên Google Forms.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <a
+              href={activeLesson.formUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span>Mở Form Trong Tab Mới</span>
+            </a>
+
+            <button
+              type="button"
+              onClick={() => handleCopyLink(activeLesson.formUrl, activeLesson.id)}
+              className="px-3 py-2 rounded-xl bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+            >
+              {copiedId === activeLesson.id ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-700" />
+                  <span className="text-emerald-800">Đã sao chép</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Sao chép link</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => toggleCompleted(activeLesson.id)}
+              className={`px-3 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                isCompleted
+                  ? "bg-emerald-50 border-emerald-300 text-emerald-900 hover:bg-emerald-100"
+                  : "bg-white border-stone-200 text-stone-700 hover:bg-stone-100"
+              }`}
+            >
+              <CheckCircle2
+                className={`w-3.5 h-3.5 ${
+                  isCompleted ? "text-emerald-700" : "text-stone-400"
+                }`}
+              />
+              <span>{isCompleted ? "Đã hoàn thành" : "Đánh dấu đã xong"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowEmbeddedForm((prev) => !prev)}
+              className="px-3 py-2 rounded-xl bg-white border border-stone-200 hover:bg-stone-100 text-stone-700 text-xs font-semibold flex items-center gap-1 transition-colors"
+            >
+              {showEmbeddedForm ? (
+                <>
+                  <ChevronUp className="w-3.5 h-3.5" />
+                  <span>Thu gọn Form</span>
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="w-3.5 h-3.5" />
+                  <span>Hiện Form tại đây</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Hiển thị trực tiếp link rõ ràng ngay dưới thanh công cụ */}
+        <div className="px-4 sm:px-5 py-2.5 bg-amber-50/60 border-b border-amber-200/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="font-semibold text-amber-900 shrink-0">
+              Link điền đáp án Bài {activeLesson.lessonNumber}:
+            </span>
+            <a
+              href={activeLesson.formUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-mono text-emerald-800 hover:text-emerald-950 underline truncate"
+            >
+              {activeLesson.formUrl}
+            </a>
+          </div>
+          <span className="text-amber-800/90">
+            Nếu biểu mẫu không tải hoặc yêu cầu đăng nhập, hãy bấm{" "}
+            <strong>Mở Form Trong Tab Mới</strong>.
+          </span>
+        </div>
+
+        {/* Google Form nhúng */}
+        {showEmbeddedForm && (
+          <div className="relative bg-stone-50">
+            {iframeLoading && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#FAF8F5]/80 z-10 pointer-events-none gap-2">
+                <div className="w-6 h-6 border-2 border-emerald-800 border-t-transparent rounded-full animate-spin" />
+                <span className="text-xs font-medium text-stone-600">
+                  Đang tải phiếu đáp án Bài {activeLesson.lessonNumber}...
+                </span>
+              </div>
+            )}
+            <iframe
+              key={activeLesson.id}
+              src={activeLesson.embedFormUrl}
+              title={`Phiếu điền đáp án Bài ${activeLesson.lessonNumber} - ${activeLesson.hanziTitle}`}
+              onLoad={() => setIframeLoading(false)}
+              className="w-full h-[760px] border-0 bg-white"
+            />
+          </div>
+        )}
+      </section>
+
+      {/* Danh sách link nhanh toàn bộ 12 bài ở cuối để tiện tra cứu */}
+      <div className="bg-white rounded-2xl border border-stone-200 p-4 sm:p-5 shadow-xs space-y-3">
+        <div className="text-xs font-bold uppercase tracking-wider text-stone-500">
+          Danh sách nhanh tất cả link đáp án (Bài 4 – Bài 15)
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          {LISTENING_LESSONS.map((lesson) => {
+            const isCurrent = lesson.id === activeLesson.id;
+            return (
+              <div
+                key={lesson.id}
+                className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs ${
+                  isCurrent
+                    ? "bg-emerald-50/70 border-emerald-300"
+                    : "bg-stone-50/60 border-stone-200"
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setSelectedId(lesson.id)}
+                  className="text-left min-w-0 flex-1 hover:text-emerald-800 transition-colors"
+                >
+                  <span className="font-mono font-bold text-emerald-800 mr-1.5">
+                    Bài {lesson.lessonNumber}:
+                  </span>
+                  <span className="font-serif font-medium text-stone-800 truncate">
+                    {lesson.hanziTitle}
+                  </span>
+                </button>
+                <a
+                  href={lesson.formUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-2 py-1 rounded-md bg-white border border-stone-200 hover:border-emerald-400 text-emerald-800 font-medium inline-flex items-center gap-1 shrink-0 transition-colors"
+                >
+                  <span>Form</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+};
