@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { FlashcardSection } from "./components/FlashcardSection";
 import { QuizGameSection } from "./components/QuizGameSection";
 import { GrammarSection } from "./components/GrammarSection";
@@ -6,6 +6,7 @@ import { SpeakingSection } from "./components/SpeakingSection";
 import { ExerciseHubSection } from "./components/ExerciseHubSection";
 import { ListeningSection } from "./components/ListeningSection";
 import { LessonVocabSection } from "./components/LessonVocabSection";
+import { HskLevel } from "./data/lessonVocab";
 import { 
   BookOpen, 
   GraduationCap, 
@@ -20,6 +21,23 @@ export type NavTab = "flashcard" | "lesson-vocab" | "quiz" | "grammar" | "speaki
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<NavTab>("flashcard");
+  const [vocabLevel, setVocabLevel] = useState<HskLevel>(() => {
+    try {
+      const saved = localStorage.getItem("hsk_active_vocab_level");
+      if (saved === "hsk1" || saved === "hsk2") return saved;
+    } catch {
+      // ignore
+    }
+    return "hsk1";
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("hsk_active_vocab_level", vocabLevel);
+    } catch {
+      // ignore
+    }
+  }, [vocabLevel]);
 
   const navItems = [
     {
@@ -144,9 +162,15 @@ export default function App() {
 
       {/* Main Content Stage */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-8 py-8">
-        {activeTab === "flashcard" && <FlashcardSection />}
-        {activeTab === "lesson-vocab" && <LessonVocabSection />}
-        {activeTab === "quiz" && <QuizGameSection />}
+        {activeTab === "flashcard" && (
+          <FlashcardSection level={vocabLevel} onChangeLevel={setVocabLevel} />
+        )}
+        {activeTab === "lesson-vocab" && (
+          <LessonVocabSection level={vocabLevel} onChangeLevel={setVocabLevel} />
+        )}
+        {activeTab === "quiz" && (
+          <QuizGameSection level={vocabLevel} onChangeLevel={setVocabLevel} />
+        )}
         {activeTab === "grammar" && <GrammarSection />}
         {activeTab === "speaking" && <SpeakingSection />}
         {activeTab === "listening" && <ListeningSection />}
@@ -158,15 +182,15 @@ export default function App() {
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500">
           <div className="flex items-center gap-2">
             <span className="font-serif font-bold text-stone-800">
-              HSK 1 Chinese Learning Hub
+              HSK 1 &amp; 2 Chinese Learning Hub
             </span>
             <span>·</span>
-            <span>Tài liệu ôn thi chuẩn môn CHN113</span>
+            <span>Tài liệu ôn thi chuẩn CHN113 &amp; Giáo trình HSK 2</span>
           </div>
-          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-            <span>198 Thẻ Từ Vựng</span>
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4 tabular-nums">
+            <span>198 Từ HSK 1</span>
             <span>·</span>
-            <span>15 Bài Từ Vựng</span>
+            <span>174 Từ HSK 2</span>
             <span>·</span>
             <span>26 Đề Tranh Nói</span>
             <span>·</span>

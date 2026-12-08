@@ -1,3 +1,5 @@
+export type HskLevel = "hsk1" | "hsk2";
+
 export interface LessonWord {
   id: string;
   hanzi: string;
@@ -6,6 +8,7 @@ export interface LessonWord {
   meaning: string;
   isExtra?: boolean;
   isProperNoun?: boolean;
+  isSplitChar?: boolean;
 }
 
 export interface VocabLesson {
