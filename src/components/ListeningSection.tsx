@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { LISTENING_LESSONS, ListeningLesson } from "../data/listening";
+import { HskLevel } from "../data/lessonVocab";
+import { LevelSwitcher } from "./LevelSwitcher";
+import { Hsk2ListeningPanel } from "./Hsk2ListeningPanel";
 import {
   Headphones,
   Play,
@@ -30,7 +33,15 @@ function formatTime(seconds: number): string {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
-export const ListeningSection: React.FC = () => {
+interface ListeningSectionProps {
+  level: HskLevel;
+  onChangeLevel: (level: HskLevel) => void;
+}
+
+export const ListeningSection: React.FC<ListeningSectionProps> = ({
+  level,
+  onChangeLevel
+}) => {
   const [selectedId, setSelectedId] = useState<string>(LISTENING_LESSONS[0].id);
   const [completedIds, setCompletedIds] = useState<string[]>(() => {
     try {
@@ -173,33 +184,71 @@ export const ListeningSection: React.FC = () => {
   const isCompleted = completedIds.includes(activeLesson.id);
   const progressPercent = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
+  const isHsk2 = level === "hsk2";
+
+  // Pause HSK 1 audio cleanly when switching to HSK 2
+  useEffect(() => {
+    if (isHsk2 && audioRef.current) {
+      audioRef.current.pause();
+      setIsPlaying(false);
+    }
+  }, [isHsk2]);
+
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-emerald-950/10">
+      <div
+        className={`flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b ${
+          isHsk2 ? "border-sky-950/15" : "border-emerald-950/10"
+        }`}
+      >
         <div>
-          <div className="flex items-center gap-2 text-xs font-medium text-emerald-800 uppercase tracking-widest">
+          <div
+            className={`flex items-center gap-2 text-xs font-medium uppercase tracking-widest ${
+              isHsk2 ? "text-sky-900" : "text-emerald-800"
+            }`}
+          >
             <Headphones className="w-3.5 h-3.5" />
-            <span>Luyện Nghe HSK 1</span>
+            <span>{isHsk2 ? "Luyện Nghe HSK 2" : "Luyện Nghe HSK 1"}</span>
             <span aria-hidden="true">·</span>
-            <span>CHN113 (Bài 4 – Bài 15)</span>
+            <span>
+              {isHsk2 ? "CHN123 (Bài 1 – Bài 15)" : "CHN113 (Bài 4 – Bài 15)"}
+            </span>
           </div>
           <h2 className="text-2xl font-serif font-bold text-stone-900 mt-1">
-            Kho Bài Nghe & Phiếu Điền Đáp Án
+            {isHsk2
+              ? "Kho Bài Nghe & Phiếu Đáp Án HSK 2"
+              : "Kho Bài Nghe & Phiếu Điền Đáp Án"}
           </h2>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto px-3.5 py-2 bg-white border border-stone-200 rounded-xl shadow-2xs">
-          <CheckCircle2 className="w-4 h-4 text-emerald-700" />
-          <span className="text-xs font-semibold text-stone-700">
-            Tiến độ:{" "}
-            <span className="font-mono text-emerald-800 font-bold">
-              {completedIds.length} / {LISTENING_LESSONS.length}
-            </span>{" "}
-            bài
-          </span>
+        <div className="flex flex-wrap items-center gap-3 self-start lg:self-auto">
+          {!isHsk2 && (
+            <div className="flex items-center gap-2 px-3.5 py-2 bg-white border border-stone-200 rounded-xl shadow-2xs">
+              <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+              <span className="text-xs font-semibold text-stone-700">
+                Tiến độ:{" "}
+                <span className="font-mono text-emerald-800 font-bold">
+                  {completedIds.length} / {LISTENING_LESSONS.length}
+                </span>{" "}
+                bài
+              </span>
+            </div>
+          )}
+
+          <LevelSwitcher
+            level={level}
+            onChange={onChangeLevel}
+            hsk1CountLabel="12 bài"
+            hsk2CountLabel="15 bài"
+          />
         </div>
       </div>
+
+      {isHsk2 ? (
+        <Hsk2ListeningPanel />
+      ) : (
+        <>
 
       {/* Bộ chọn nhanh 12 bài (Bài 4 -> Bài 15) */}
       <div className="bg-white rounded-2xl border border-stone-200 p-4 shadow-xs space-y-3">
@@ -614,6 +663,8 @@ export const ListeningSection: React.FC = () => {
           })}
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 };

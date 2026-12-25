@@ -5,6 +5,15 @@ import {
   INITIAL_EXERCISES
 } from "../data/exercises";
 import { speakText } from "../utils/diff";
+import { HskLevel } from "../data/lessonVocab";
+import { LevelSwitcher } from "./LevelSwitcher";
+import { Hsk2ExerciseHub } from "./Hsk2ExerciseHub";
+import { HSK2_QUIZ_EXERCISES } from "../data/hsk2QuizExercises";
+import { HSK2_TRANSLATION_EXERCISES } from "../data/hsk2TranslationExercises";
+import {
+  HSK2_READING_TF_ITEMS,
+  HSK2_READING_MATCH_SETS
+} from "../data/hsk2ReadingExercises";
 import {
   CheckCircle2,
   Edit3,
@@ -14,7 +23,21 @@ import {
   Search
 } from "lucide-react";
 
-export const ExerciseHubSection: React.FC = () => {
+interface ExerciseHubSectionProps {
+  level: HskLevel;
+  onChangeLevel: (level: HskLevel) => void;
+}
+
+const HSK2_TOTAL_COUNT =
+  HSK2_QUIZ_EXERCISES.length +
+  HSK2_TRANSLATION_EXERCISES.length +
+  HSK2_READING_TF_ITEMS.length +
+  HSK2_READING_MATCH_SETS.length;
+
+export const ExerciseHubSection: React.FC<ExerciseHubSectionProps> = ({
+  level,
+  onChangeLevel
+}) => {
   const [exercises, setExercises] = useState<ExerciseItem[]>(() => {
     const saved = localStorage.getItem("hsk1_exercises_custom");
     if (saved) {
@@ -168,51 +191,81 @@ export const ExerciseHubSection: React.FC = () => {
 
   return (
     <div className="space-y-8">
-      {/* Header & Phân loại bài tập */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-emerald-950/10">
+      {/* Header & Chuyển đổi HSK 1 / HSK 2 */}
+      <div
+        className={`flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b ${
+          level === "hsk2" ? "border-sky-950/15" : "border-emerald-950/10"
+        }`}
+      >
         <div>
-          <div className="flex items-center gap-2 text-xs font-medium text-emerald-800 uppercase tracking-widest">
-            <span>Ngân Hàng Bài Tập 5 Dạng</span>
+          <div
+            className={`flex items-center gap-2 text-xs font-medium uppercase tracking-widest ${
+              level === "hsk2" ? "text-sky-900" : "text-emerald-800"
+            }`}
+          >
+            <span>
+              {level === "hsk2"
+                ? "Ngân Hàng Bài Tập HSK 2 · 6 Dạng"
+                : "Ngân Hàng Bài Tập HSK 1 · 5 Dạng"}
+            </span>
             <span aria-hidden="true">·</span>
-            <span>Nhấn Kiểm tra để xem đáp án chuẩn</span>
+            <span>
+              {level === "hsk2" ? "CHN123 (Bài 1–12)" : "CHN113"}
+            </span>
           </div>
           <h2 className="text-2xl font-serif font-bold text-stone-900 mt-1">
-            Luyện Đề HSK 1 & Kiểm Tra Đáp Án
+            {level === "hsk2"
+              ? "Luyện Đề HSK 2 & Đọc Hiểu CHN123"
+              : "Luyện Đề HSK 1 & Kiểm Tra Đáp Án"}
           </h2>
         </div>
 
-        {!confirmingReset ? (
-          <button
-            type="button"
-            onClick={() => setConfirmingReset(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-stone-600 bg-white border border-stone-200 rounded-lg hover:bg-stone-50 transition-colors shadow-2xs self-start sm:self-auto"
-          >
-            <RotateCcw className="w-3.5 h-3.5 text-stone-500" />
-            <span>Đặt lại đáp án gốc</span>
-          </button>
-        ) : (
-          <div className="flex items-center gap-1.5 bg-red-50 border border-red-200 px-2.5 py-1.5 rounded-lg self-start sm:self-auto">
-            <span className="text-xs font-medium text-red-800">
-              Khôi phục đáp án gốc?
-            </span>
-            <button
-              type="button"
-              onClick={executeResetExercises}
-              className="px-2.5 py-1 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-md transition-colors"
-            >
-              Đồng ý
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirmingReset(false)}
-              className="px-2 py-1 text-xs font-medium text-stone-600 hover:text-stone-900"
-            >
-              Hủy
-            </button>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-3 self-start lg:self-auto">
+          <LevelSwitcher
+            level={level}
+            onChange={onChangeLevel}
+            hsk1CountLabel={`${exercises.length} câu`}
+            hsk2CountLabel={`${HSK2_TOTAL_COUNT} mục`}
+          />
+
+          {level === "hsk1" &&
+            (!confirmingReset ? (
+              <button
+                type="button"
+                onClick={() => setConfirmingReset(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-stone-600 bg-white border border-stone-200 rounded-lg hover:bg-stone-50 transition-colors shadow-2xs"
+              >
+                <RotateCcw className="w-3.5 h-3.5 text-stone-500" />
+                <span>Đặt lại đáp án gốc</span>
+              </button>
+            ) : (
+              <div className="flex items-center gap-1.5 bg-red-50 border border-red-200 px-2.5 py-1.5 rounded-lg">
+                <span className="text-xs font-medium text-red-800">
+                  Khôi phục đáp án gốc?
+                </span>
+                <button
+                  type="button"
+                  onClick={executeResetExercises}
+                  className="px-2.5 py-1 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-md transition-colors"
+                >
+                  Đồng ý
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingReset(false)}
+                  className="px-2 py-1 text-xs font-medium text-stone-600 hover:text-stone-900"
+                >
+                  Hủy
+                </button>
+              </div>
+            ))}
+        </div>
       </div>
 
+      {level === "hsk2" ? (
+        <Hsk2ExerciseHub />
+      ) : (
+      <>
       {/* Tabs 5 Chuyên Mục */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none border-b border-stone-200">
         {categoryTabs.map((t) => (
@@ -479,6 +532,8 @@ export const ExerciseHubSection: React.FC = () => {
           </div>
         )}
       </div>
+      </>
+      )}
     </div>
   );
 };

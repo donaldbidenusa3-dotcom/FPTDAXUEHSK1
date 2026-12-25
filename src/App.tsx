@@ -73,7 +73,7 @@ export default function App() {
     {
       id: "listening" as NavTab,
       label: "Luyện Nghe",
-      subtitle: "Bài 4 – Bài 15 & Form Đáp Án",
+      subtitle: "HSK 1 (12 bài) & HSK 2 (15 bài)",
       icon: Headphones
     },
     {
@@ -172,9 +172,15 @@ export default function App() {
           <QuizGameSection level={vocabLevel} onChangeLevel={setVocabLevel} />
         )}
         {activeTab === "grammar" && <GrammarSection />}
-        {activeTab === "speaking" && <SpeakingSection />}
-        {activeTab === "listening" && <ListeningSection />}
-        {activeTab === "exercises" && <ExerciseHubSection />}
+        {activeTab === "speaking" && (
+          <SpeakingSection level={vocabLevel} onChangeLevel={setVocabLevel} />
+        )}
+        {activeTab === "listening" && (
+          <ListeningSection level={vocabLevel} onChangeLevel={setVocabLevel} />
+        )}
+        {activeTab === "exercises" && (
+          <ExerciseHubSection level={vocabLevel} onChangeLevel={setVocabLevel} />
+        )}
       </main>
 
       {/* Footer */}
@@ -192,11 +198,11 @@ export default function App() {
             <span>·</span>
             <span>174 Từ HSK 2</span>
             <span>·</span>
-            <span>26 Đề Tranh Nói</span>
+            <span>48 Đề Tranh Nói</span>
             <span>·</span>
-            <span>12 Bài Nghe</span>
+            <span>12 Bài Nghe HSK 1 · 15 Bài Nghe HSK 2</span>
             <span>·</span>
-            <span>5 Dạng Bài Tập</span>
+            <span>Bài Tập HSK 1 &amp; 2</span>
           </div>
         </div>
       </footer>
